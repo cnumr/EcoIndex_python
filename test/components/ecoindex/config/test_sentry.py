@@ -61,12 +61,12 @@ def test_init_sentry_skipped_without_dsn(mock_init, monkeypatch):
 
 
 @patch("ecoindex.monitoring.sentry.sentry_sdk.capture_exception")
-@patch("ecoindex.monitoring.sentry.sentry_sdk.push_scope")
+@patch("ecoindex.monitoring.sentry.sentry_sdk.new_scope")
 def test_capture_internal_error_reports_500_errors(
-    mock_push_scope, mock_capture_exception, sentry_settings
+    mock_new_scope, mock_capture_exception, sentry_settings
 ):
     scope = MagicMock()
-    mock_push_scope.return_value.__enter__.return_value = scope
+    mock_new_scope.return_value.__enter__.return_value = scope
     error = RuntimeError("boom")
 
     capture_internal_error(
@@ -89,12 +89,12 @@ def test_capture_internal_error_ignores_non_500_errors(
 
 
 @patch("ecoindex.monitoring.sentry.sentry_sdk.capture_exception")
-@patch("ecoindex.monitoring.sentry.sentry_sdk.push_scope")
+@patch("ecoindex.monitoring.sentry.sentry_sdk.new_scope")
 def test_capture_task_failure_adds_task_context(
-    mock_push_scope, mock_capture_exception, sentry_settings
+    mock_new_scope, mock_capture_exception, sentry_settings
 ):
     scope = MagicMock()
-    mock_push_scope.return_value.__enter__.return_value = scope
+    mock_new_scope.return_value.__enter__.return_value = scope
     error = RuntimeError("worker failed")
 
     capture_task_failure(
