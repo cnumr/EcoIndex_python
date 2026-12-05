@@ -63,7 +63,7 @@ def capture_internal_error(
     if status_code != INTERNAL_SERVER_ERROR_STATUS:
         return
 
-    with sentry_sdk.push_scope() as scope:
+    with sentry_sdk.new_scope() as scope:
         if context:
             for key, value in context.items():
                 scope.set_extra(key, value)
