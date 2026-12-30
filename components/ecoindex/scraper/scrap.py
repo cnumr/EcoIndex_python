@@ -18,7 +18,10 @@ from ecoindex.best_practices import (
     DomMetrics,
 )
 from ecoindex.compute import compute_ecoindex
-from ecoindex.exceptions.scraper import EcoindexScraperStatusException
+from ecoindex.exceptions.scraper import (
+    EcoindexScraperContentTypeException,
+    EcoindexScraperStatusException,
+)
 from ecoindex.models.compute import PageMetrics, Result, ScreenShot, WindowSize
 from ecoindex.models.scraper import (
     DomainMetrics,
@@ -291,11 +294,10 @@ class EcoindexScraper:
             None,
         )
         if content_type and "text/html" not in content_type:
-            raise TypeError(
-                {
-                    "mimetype": content_type,
-                    "message": (
-                        "This resource is not a standard page with mimeType 'text/html'"
-                    ),
-                }
+            raise EcoindexScraperContentTypeException(
+                url=self.url,
+                mimetype=content_type,
+                message=(
+                    "This resource is not a standard page with mimeType 'text/html'"
+                ),
             )

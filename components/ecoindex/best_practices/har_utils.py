@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlparse
 
 from ecoindex.models.scraper import RequestItem
@@ -13,9 +14,7 @@ HTTP_COMPRESSION_TOKENS = frozenset(
     {"br", "compress", "deflate", "gzip", "pack200-gzip"}
 )
 
-_STATIC_CATEGORIES = frozenset(
-    {"image", "javascript", "font", "css", "audio", "video"}
-)
+_STATIC_CATEGORIES = frozenset({"image", "javascript", "font", "css", "audio", "video"})
 _COMPRESSIBLE_CATEGORIES = frozenset({"css", "javascript", "html", "font"})
 
 _FONT_MIME_RE = re.compile(
@@ -45,6 +44,19 @@ _SOCIAL_PATTERNS: list[tuple[str, str]] = [
     ("s7.addthis.com/js/300/addthis_widget.js", "addthis"),
     ("static.addtoany.com/menu/page.js", "addtoany"),
 ]
+
+# Abbreviations ignored by email.utils.parsedate_to_datetime (naive datetime).
+_HTTP_TZ_ABBREVIATIONS: dict[str, timezone] = {
+    "CET": timezone(timedelta(hours=1)),
+    "CEST": timezone(timedelta(hours=2)),
+    "MET": timezone(timedelta(hours=1)),
+    "MEST": timezone(timedelta(hours=2)),
+    "WET": timezone(timedelta(0)),
+    "WEST": timezone(timedelta(hours=1)),
+    "EET": timezone(timedelta(hours=2)),
+    "EEST": timezone(timedelta(hours=3)),
+}
+_HTTP_DATE_TZ_RE = re.compile(r"\s([A-Za-z]{2,5})\s*$")
 
 
 def header_map(headers: list[dict] | None) -> dict[str, str]:
@@ -121,7 +133,7 @@ def has_valid_cache_headers(item: RequestItem) -> bool:
     if item.expires:
         expires = _parse_http_date(item.expires)
         if expires is not None:
-            now = _parse_http_date(item.response_date) or datetime.now(tz=expires.tzinfo)
+            now = _parse_http_date(item.response_date) or datetime.now(timezone.utc)
             if expires < now:
                 is_valid = False
 
@@ -132,11 +144,23 @@ def _parse_http_date(value: str | None) -> datetime | None:
     if not value:
         return None
     try:
-        from email.utils import parsedate_to_datetime
-
-        return parsedate_to_datetime(value)
+        parsed = parsedate_to_datetime(value)
     except (TypeError, ValueError, IndexError):
         return None
+    return _as_aware_http_datetime(parsed, value)
+
+
+def _as_aware_http_datetime(parsed: datetime, raw: str) -> datetime:
+    if parsed.tzinfo is not None and parsed.tzinfo.utcoffset(parsed) is not None:
+        return parsed
+
+    match = _HTTP_DATE_TZ_RE.search(raw.strip())
+    if match:
+        tz = _HTTP_TZ_ABBREVIATIONS.get(match.group(1).upper())
+        if tz is not None:
+            return parsed.replace(tzinfo=tz)
+
+    return parsed.replace(tzinfo=timezone.utc)
 
 
 def is_http1(item: RequestItem) -> bool:

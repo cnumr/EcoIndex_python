@@ -2,7 +2,10 @@ import json
 from unittest.mock import MagicMock, mock_open, patch
 
 import pytest
-from ecoindex.exceptions.scraper import EcoindexScraperStatusException
+from ecoindex.exceptions.scraper import (
+    EcoindexScraperContentTypeException,
+    EcoindexScraperStatusException,
+)
 from ecoindex.models import ScreenShot, WindowSize
 from ecoindex.models.scraper import get_domain_from_url
 from ecoindex.scraper import EcoindexScraper
@@ -163,18 +166,15 @@ async def test_check_page_response():
         page_load_timeout=page_load_timeout,
     )
 
-    with pytest.raises(TypeError) as type_error:
+    with pytest.raises(EcoindexScraperContentTypeException) as type_error:
         await scraper.check_page_response(
-            _mock_page_response(
-                status=200, headers={"content-type": "audio/mpeg"}
-            )
+            _mock_page_response(status=200, headers={"content-type": "audio/mpeg"})
         )
-    assert type_error.value.args[0] == {
-        "mimetype": "audio/mpeg",
-        "message": (
-            "This resource is not a standard page with mimeType 'text/html'"
-        ),
-    }
+    assert type_error.value.mimetype == "audio/mpeg"
+    assert type_error.value.message == (
+        "This resource is not a standard page with mimeType 'text/html'"
+    )
+    assert type_error.value.url == url
 
     with pytest.raises(EcoindexScraperStatusException) as status_error:
         await scraper.check_page_response(
@@ -190,9 +190,7 @@ async def test_check_page_response():
 
     assert (
         await scraper.check_page_response(
-            _mock_page_response(
-                status=200, headers={"content-type": "text/html"}
-            )
+            _mock_page_response(status=200, headers={"content-type": "text/html"})
         )
         is None
     )

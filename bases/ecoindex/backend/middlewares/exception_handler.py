@@ -1,5 +1,6 @@
 from ecoindex.backend.utils import format_exception_response
 from ecoindex.database.exceptions.quota import QuotaExceededException
+from ecoindex.exceptions.scraper import EcoindexScraperContentTypeException
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from ecoindex.monitoring import capture_internal_error
@@ -16,10 +17,17 @@ def handle_exceptions(app: FastAPI):
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
-    @app.exception_handler(TypeError)
-    async def handle_resource_type_error(_: Request, exc: TypeError):
+    @app.exception_handler(EcoindexScraperContentTypeException)
+    async def handle_resource_type_error(
+        _: Request, exc: EcoindexScraperContentTypeException
+    ):
         return JSONResponse(
-            content={"detail": exc.args[0]},
+            content={
+                "detail": {
+                    "mimetype": exc.mimetype,
+                    "message": exc.message,
+                }
+            },
             status_code=HTTP_520_ECOINDEX_TYPE_ERROR,
         )
 
