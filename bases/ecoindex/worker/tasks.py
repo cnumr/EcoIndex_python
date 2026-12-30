@@ -9,7 +9,10 @@ from ecoindex.database.engine import get_session
 from ecoindex.database.exceptions.quota import QuotaExceededException
 from ecoindex.database.models import ApiEcoindexBatchItem
 from ecoindex.database.repositories.worker import save_ecoindex_result_db
-from ecoindex.exceptions.scraper import EcoindexScraperStatusException
+from ecoindex.exceptions.scraper import (
+    EcoindexScraperContentTypeException,
+    EcoindexScraperStatusException,
+)
 from ecoindex.exceptions.worker import (
     EcoindexContentTypeError,
     EcoindexHostUnreachable,
@@ -134,15 +137,15 @@ async def async_ecoindex_task(
             ),
         )
 
-    except TypeError as exc:
+    except EcoindexScraperContentTypeException as exc:
         return QueueTaskResult(
             status=TaskStatus.FAILURE,
             error=QueueTaskError(
                 url=url,  # type: ignore
                 exception=EcoindexContentTypeError.__name__,
                 status_code=520,
-                message=exc.args[0],
-                detail={"mimetype": None},
+                message=exc.message,
+                detail={"mimetype": exc.mimetype},
             ),
         )
 

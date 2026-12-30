@@ -8,4 +8,9 @@ class EcoindexScraperStatusException(EcoindexScraperException):
         self.url = url
         self.status = status
 
-    pass
+
+class EcoindexScraperContentTypeException(EcoindexScraperException):
+    def __init__(self, url: str, mimetype: str, message: str):
+        self.message = message
+        self.url = url
+        self.mimetype = mimetype
